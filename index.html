@@ -26,7 +26,7 @@
       background: radial-gradient(circle at top, var(--bg-2) 0%, var(--bg-1) 45%, var(--bg-0) 100%);
       min-height: 100vh;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
       border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px;
@@ -43,15 +43,21 @@
       font-size: 0.9rem;
       cursor: pointer;
     }
+    button:hover, .file-btn:hover { background: rgba(255, 255, 255, 0.12); }
     button.primary { background: var(--silver); color: var(--bg-0); font-weight: 600; border-color: var(--silver); }
+    button.primary:hover { background: #ffffff; }
     .stats {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 24px;
     }
     .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
     .stat .label { color: var(--muted); font-size: 0.8rem; }
-    .stat .val { font-size: 1.35rem; font-weight: 600; margin-top: 4px; }
+    .stat .val { font-size: 1.28rem; font-weight: 600; margin-top: 4px; }
+    .stat .hint { color: var(--muted); font-size: 0.72rem; margin-top: 3px; }
     .toolbar {
-      display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 20px;
+      display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin-bottom: 20px;
+    }
+    @media (max-width: 680px) {
+      .toolbar { grid-template-columns: 1fr; }
     }
     input, select, textarea {
       width: 100%; background: var(--bg-0); color: var(--text);
@@ -76,17 +82,26 @@
     .brand { color: var(--muted); font-size: 0.85rem; }
     .tags { display: flex; flex-wrap: wrap; gap: 6px; }
     .tag { font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--silver); }
+    .tag.season { border-color: rgba(148, 163, 184, 0.35); background: rgba(255, 255, 255, 0.04); color: #cbd5e1; }
     .meter { height: 6px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
     .meter > div { height: 100%; background: var(--silver); }
     .ml-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .ml-btns { display: flex; gap: 6px; }
+    .footer-data {
+      margin-top: 40px; padding-top: 16px; border-top: 1px solid rgba(226, 232, 240, 0.08);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .footer-data .subtle-btn {
+      background: transparent; border: 1px solid rgba(226, 232, 240, 0.12); color: var(--muted);
+      padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; cursor: pointer;
+    }
+    .footer-data .subtle-btn:hover { color: var(--silver); border-color: var(--border); }
     dialog {
       width: min(680px, 94vw); background: var(--bg-1); color: var(--text);
       border: 1px solid var(--border); border-radius: 18px; padding: 20px;
     }
     dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-    .families { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .fam-chip {
       display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
       border: 1px solid var(--border); font-size: 0.82rem; cursor: pointer;
@@ -101,23 +116,29 @@
     <header>
       <div>
         <h1>Hbof collection</h1>
-        <div class="sub">Stockage local (IndexedDB) • Prêt pour GitHub Pages</div>
       </div>
       <div class="actions">
         <button class="primary" id="btnAdd">+ Ajouter un parfum</button>
-        <button id="btnExport">Export JSON</button>
-        <label class="file-btn">Import JSON <input type="file" id="importFile" accept="application/json" hidden /></label>
       </div>
     </header>
 
     <section class="stats" id="stats"></section>
 
     <div class="toolbar">
-      <input type="search" id="search" placeholder="Rechercher un parfum, une marque, une note..." />
+      <input type="search" id="search" placeholder="Rechercher par nom, marque, saison ou note..." />
+      <select id="filterSeason"><option value="">Toutes les saisons</option></select>
       <select id="filterFamily"><option value="">Toutes les familles</option></select>
     </div>
 
     <main class="grid" id="list"></main>
+
+    <footer class="footer-data">
+      <span class="sub" style="font-size:0.78rem;margin:0;">Sauvegarde locale</span>
+      <div class="actions">
+        <button class="subtle-btn" id="btnExport">Export JSON</button>
+        <label class="subtle-btn">Import JSON <input type="file" id="importFile" accept="application/json" hidden /></label>
+      </div>
+    </footer>
   </div>
 
   <dialog id="modal">
@@ -129,7 +150,11 @@
         <label>Marque / Maison<input required id="brand" /></label>
         <label>Concentration
           <select id="concentration">
-            <option>EDP</option><option>EDT</option><option>Extrait</option><option>Parfum</option><option>EDC</option>
+            <option value="EDC (2-5%)">EDC (2-5%)</option>
+            <option value="EDT (5-12%)">EDT (5-12%)</option>
+            <option value="EDP (12-20%)" selected>EDP (12-20%)</option>
+            <option value="Parfum (20-30%)">Parfum (20-30%)</option>
+            <option value="Extrait (20-40%)">Extrait (20-40%)</option>
           </select>
         </label>
         <label>Prix (€)<input type="number" step="0.01" min="0" required id="price" /></label>
@@ -139,11 +164,16 @@
         <label>Note (/10)<input type="number" step="0.5" min="0" max="10" id="rating" /></label>
       </div>
 
-      <p class="note" id="pricePreview" style="margin:10px 0 4px;">Prix / ml estimé : —</p>
+      <p class="note" id="pricePreview" style="margin:10px 0 4px;">Prix / ml : —</p>
 
-      <div style="margin-top:10px;">
-        <div class="sub" style="margin-bottom:6px;">Familles olfactives (sélection multiple)</div>
-        <div class="families" id="familyPicker"></div>
+      <div style="margin-top:12px;">
+        <div class="sub" style="margin-bottom:6px;">Saisons</div>
+        <div class="chips" id="seasonPicker"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div class="sub" style="margin-bottom:6px;">Familles olfactives</div>
+        <div class="chips" id="familyPicker"></div>
       </div>
 
       <div class="form-grid" style="margin-top:12px;">
@@ -163,6 +193,7 @@
   </dialog>
 
   <script>
+    const SEASONS = ["Printemps", "Été", "Automne", "Hiver"];
     const FAMILIES = [
       "Boisé", "Floral", "Ambré / Oriental", "Frais / Hespéridé", "Aromatique",
       "Chypré", "Fougère", "Cuiré", "Gourmand", "Épicé", "Musqué", "Aquatique"
@@ -171,6 +202,15 @@
     const STORE = "perfumes";
     let items = [];
     let currentPhoto = "";
+
+    const filterSeason = document.getElementById("filterSeason");
+    const seasonPicker = document.getElementById("seasonPicker");
+    SEASONS.forEach((s) => {
+      filterSeason.insertAdjacentHTML("beforeend", `<option value="${s}">${s}</option>`);
+      seasonPicker.insertAdjacentHTML("beforeend",
+        `<label class="fam-chip"><input type="checkbox" name="season" value="${s}" />${s}</label>`
+      );
+    });
 
     const filterFamily = document.getElementById("filterFamily");
     const familyPicker = document.getElementById("familyPicker");
@@ -238,35 +278,54 @@
       });
     }
 
+    function formatDurationFromMl(ml) {
+      if (ml <= 0) return "0 jour";
+      const totalDays = Math.round((ml * 10) / 5); // 10 pulv/ml, 5 pulv/jour => 2 jours/ml
+      if (totalDays < 30) return `${totalDays} j`;
+      const years = Math.floor(totalDays / 365);
+      const months = Math.floor((totalDays % 365) / 30);
+      if (years > 0 && months > 0) return `${years} an${years > 1 ? "s" : ""} ${months} mois`;
+      if (years > 0) return `${years} an${years > 1 ? "s" : ""}`;
+      return `${months} mois`;
+    }
+
     function updatePricePreview() {
       const price = Number(document.getElementById("price").value);
       const initMl = Number(document.getElementById("initialMl").value);
       const el = document.getElementById("pricePreview");
       el.textContent = price > 0 && initMl > 0
-        ? `Prix / ml estimé : ${(price / initMl).toFixed(2)} € / ml`
-        : "Prix / ml estimé : —";
+        ? `Prix / ml : ${(price / initMl).toFixed(2)} € / ml`
+        : "Prix / ml : —";
     }
 
     function render() {
       const q = document.getElementById("search").value.trim().toLowerCase();
+      const seasonFilter = filterSeason.value;
       const famFilter = filterFamily.value;
 
       const totalValue = items.reduce((s, x) => s + Number(x.price || 0), 0);
       const totalMl = items.reduce((s, x) => s + Number(x.currentMl || 0), 0);
       const totalInitMl = items.reduce((s, x) => s + Number(x.initialMl || 0), 0);
       const avgPerMl = totalInitMl > 0 ? (totalValue / totalInitMl).toFixed(2) : "0.00";
+      const durationLabel = formatDurationFromMl(totalMl);
 
       document.getElementById("stats").innerHTML = `
         <div class="stat"><div class="label">Flacons</div><div class="val">${items.length}</div></div>
         <div class="stat"><div class="label">Valeur totale</div><div class="val">${totalValue.toFixed(2)} €</div></div>
         <div class="stat"><div class="label">Volume restant</div><div class="val">${totalMl.toFixed(0)} ml</div></div>
         <div class="stat"><div class="label">Prix moyen / ml</div><div class="val">${avgPerMl} €</div></div>
+        <div class="stat">
+          <div class="label">Autonomie estimée</div>
+          <div class="val">${durationLabel}</div>
+          <div class="hint">Base : 5 pulv. / jour</div>
+        </div>
       `;
 
       const filtered = items.filter((x) => {
         const matchesFam = !famFilter || (x.families || []).includes(famFilter);
-        const hay = `${x.name} ${x.brand} ${(x.families || []).join(" ")} ${x.topNotes || ""} ${x.heartNotes || ""} ${x.baseNotes || ""}`.toLowerCase();
-        return matchesFam && (!q || hay.includes(q));
+        const matchesSeason = !seasonFilter || (x.seasons || []).includes(seasonFilter);
+        const hay = `${x.name} ${x.brand} ${(x.seasons || []).join(" ")} ${(x.families || []).join(" ")} ${x.topNotes || ""} ${x.heartNotes || ""} ${x.baseNotes || ""}`.toLowerCase();
+        return matchesFam && matchesSeason && (!q || hay.includes(q));
       });
 
       document.getElementById("list").innerHTML = filtered.map((x) => {
@@ -281,14 +340,14 @@
             <div class="body">
               <div class="title-row"><strong>${x.name}</strong><span class="brand">${x.concentration || ""}</span></div>
               <div class="brand">${x.brand} • ${Number(x.price).toFixed(2)} € (${perMl} €/ml)</div>
-              <div class="tags">${(x.families || []).map((f) => `<span class="tag">${f}</span>`).join("")}</div>
+              <div class="tags">
+                ${(x.seasons || []).map((s) => `<span class="tag season">${s}</span>`).join("")}
+                ${(x.families || []).map((f) => `<span class="tag">${f}</span>`).join("")}
+              </div>
               <div class="meter"><div style="width:${(ratio * 100).toFixed(0)}%"></div></div>
               <div class="ml-controls">
                 <span class="sub">${Number(x.currentMl).toFixed(1)} / ${Number(x.initialMl).toFixed(0)} ml</span>
-                <div class="ml-btns">
-                  <button onclick="adjustMl('${x.id}', -1)">-1 ml</button>
-                  <button onclick="adjustMl('${x.id}', 1)">+1 ml</button>
-                </div>
+                <button onclick="adjustMl('${x.id}', -1)">-1 ml</button>
               </div>
               <div class="actions">
                 <button onclick="editItem('${x.id}')">Modifier</button>
@@ -315,7 +374,13 @@
       document.getElementById("editId").value = item.id;
       document.getElementById("name").value = item.name;
       document.getElementById("brand").value = item.brand;
-      document.getElementById("concentration").value = item.concentration || "EDP";
+
+      const concSelect = document.getElementById("concentration");
+      const matchOption = [...concSelect.options].find((opt) =>
+        opt.value === item.concentration || opt.value.startsWith((item.concentration || "") + " ")
+      );
+      concSelect.value = matchOption ? matchOption.value : "EDP (12-20%)";
+
       document.getElementById("price").value = item.price;
       document.getElementById("date").value = item.date;
       document.getElementById("initialMl").value = item.initialMl;
@@ -326,6 +391,9 @@
       document.getElementById("baseNotes").value = item.baseNotes || "";
       document.getElementById("review").value = item.review || "";
       currentPhoto = item.photo || "";
+      document.querySelectorAll('input[name="season"]').forEach((cb) => {
+        cb.checked = (item.seasons || []).includes(cb.value);
+      });
       document.querySelectorAll('input[name="fam"]').forEach((cb) => {
         cb.checked = (item.families || []).includes(cb.value);
       });
@@ -343,6 +411,7 @@
       document.getElementById("modalTitle").textContent = "Ajouter un parfum";
       document.getElementById("form").reset();
       document.getElementById("editId").value = "";
+      document.getElementById("concentration").value = "EDP (12-20%)";
       document.getElementById("date").value = new Date().toISOString().slice(0, 10);
       currentPhoto = "";
       updatePricePreview();
@@ -353,6 +422,7 @@
     document.getElementById("price").oninput = updatePricePreview;
     document.getElementById("initialMl").oninput = updatePricePreview;
     document.getElementById("search").oninput = render;
+    filterSeason.onchange = render;
     filterFamily.onchange = render;
 
     document.getElementById("photoInput").onchange = async (e) => {
@@ -363,6 +433,7 @@
     document.getElementById("form").onsubmit = async (e) => {
       e.preventDefault();
       const editId = document.getElementById("editId").value;
+      const seasons = [...document.querySelectorAll('input[name="season"]:checked')].map((cb) => cb.value);
       const families = [...document.querySelectorAll('input[name="fam"]:checked')].map((cb) => cb.value);
       const item = {
         id: editId || crypto.randomUUID(),
@@ -379,6 +450,7 @@
         baseNotes: document.getElementById("baseNotes").value.trim(),
         review: document.getElementById("review").value.trim(),
         photo: currentPhoto,
+        seasons,
         families
       };
       await saveOne(item);
