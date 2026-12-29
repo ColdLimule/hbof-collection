@@ -1,4 +1,4 @@
-const CACHE_NAME = "hbof-collection-v2";
+const CACHE_NAME = "hbof-collection-v3";
 const ASSETS = [
   "./",
   "./index.html",
